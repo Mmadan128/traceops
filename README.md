@@ -1,113 +1,99 @@
-# SafeOps
+# TraceOps
 
-Hallucination-aware ops agent built on LangGraph, LangChain, FAISS, and local LLMs. Analyses HDFS logs (or any structured log corpus) and refuses to answer when it isn't confident.
-
----
-
-## Architecture
-
-```
-┌─────────────────────────────────────────────────────────────────────────┐
-│                          SafeOps Pipeline                               │
-│                                                                         │
-│  ┌──────────────┐    ┌─────────────────────────┐    ┌───────────────┐  │
-│  │  Ingestion   │───▶│   Hybrid Retrieval      │───▶│  Knowledge    │  │
-│  │  Layer       │    │   BM25 + FAISS + RRF    │    │  Graph        │  │
-│  │  (HDFS logs) │    │   + CrossEncoder        │    │  (NetworkX)   │  │
-│  └──────────────┘    │   + Compressor          │    └──────┬────────┘  │
-│                       └─────────────────────────┘           │           │
-│                                                              │           │
-│  ┌───────────────────────────────────────────────────────────▼────────┐ │
-│  │                  LangGraph State Machine                           │ │
-│  │                                                                    │ │
-│  │  [Retrieve] → [Reason] → [Confidence_Estimate] → [Policy_Decision]│ │
-│  │                                                         │          │ │
-│  │                               ┌────────────────────────┤          │ │
-│  │                               ▼           ▼            ▼          │ │
-│  │                         [Suggest]    [Review]     [Abstain]       │ │
-│  └────────────────────────────────────────────────────────────────────┘ │
-│                                                                         │
-│  ┌──────────────────┐    ┌───────────────────────────────────────────┐  │
-│  │  Confidence      │    │  Evaluation                               │  │
-│  │  Module          │    │  P@k, R@k, MRR, AUROC, Brier, ECE        │  │
-│  │  Grounding +     │    │                                           │  │
-│  │  Consistency +   │    └───────────────────────────────────────────┘  │
-│  │  Citation        │                                                    │
-│  └──────────────────┘                                                    │
-└─────────────────────────────────────────────────────────────────────────┘
-```
+An ops agent built on LangGraph, LangChain, FAISS, and local LLMs that analyzes HDFS log corpora and refuses to answer when it isn't confident enough to do so reliably.
 
 ---
 
-## Project Structure
+## How it works
+
+Logs are ingested and chunked, then indexed using a hybrid retrieval stack — BM25 and FAISS scores are fused via Reciprocal Rank Fusion, reranked with a CrossEncoder, and compressed before being passed downstream. A NetworkX knowledge graph tracks entity relationships and co-occurrence across the corpus.
+
+From there, a LangGraph state machine takes over:
+
+```
+retrieve → reason → confidence_estimation → policy_decision
+                                                  |
+                          ┌───────────────────────┼──────────────────────┐
+                     score ≥ 0.75           0.40 ≤ score < 0.75     score < 0.40
+                       Suggest                   Review                Abstain
+```
+
+Confidence is a weighted combination of three signals — how well the answer is grounded in retrieved context, how consistent the model is across multiple generations, and how traceable the citations are. The policy gate then decides whether to answer, flag for review, or abstain entirely.
+
+No loops. No conditional retrieval retries. The LLM does not pick its own tools.
+
+---
+
+## Project structure
 
 ```
 safeops/
-├── main.py                        # Pipeline entrypoint
-├── config.py                      # All configurable parameters
+├── main.py
+├── config.py
 ├── requirements.txt
 ├── src/
 │   ├── ingestion/
 │   │   ├── ingestor.py            # HDFS log parser, chunker, synthetic fallback
-│   │   ├── loghub_loader.py       # LogHub dataset downloader and loader
-│   │   └── live_stream.py         # File tail / stdin / replay watcher
+│   │   ├── loghub_loader.py       # LogHub dataset downloader
+│   │   └── live_stream.py         # File tail / stdin / replay
 │   ├── retrieval/
 │   │   └── hybrid_retriever.py    # BM25 + FAISS + RRF + reranker + compressor
 │   ├── graph/
-│   │   └── knowledge_graph.py     # NetworkX KG: entities, co-occurrence, context
+│   │   └── knowledge_graph.py     # Entity graph with co-occurrence and context
 │   ├── agent/
-│   │   ├── llm_wrapper.py         # Unified LLM interface (ollama/openai/google/…)
+│   │   ├── llm_wrapper.py         # Unified interface for ollama/openai/google/etc
 │   │   └── graph_agent.py         # LangGraph state machine
 │   ├── confidence/
 │   │   ├── scorer.py              # Grounding, consistency, citation scoring
-│   │   └── berry_adapter.py       # Strawberry/Berry hallucination verification
+│   │   └── berry_adapter.py       # Hallucination verification via Berry
 │   ├── policy/
-│   │   └── branching.py           # Suggest / Review / Abstain policy gates
+│   │   └── branching.py           # Suggest / Review / Abstain gates
 │   ├── evaluation/
 │   │   └── evaluator.py           # P@k, R@k, MRR, AUROC, Brier, ECE
 │   └── live_monitor.py            # Continuous monitoring loop
 └── tests/
-    └── test_safeops.py            # Unit + integration tests
+    └── test_safeops.py
 ```
+
+---
 
 ## Installation
 
 ```bash
-# Python 3.10+
 pip install -r requirements.txt
 
-# Optional: GPU
+# Optional GPU support
 pip install faiss-gpu
 ```
 
 ---
 
-## Quick Start
+## Usage
 
 ```bash
-
-#  HDFS data
+# Basic run with HDFS log
 python main.py --log data/HDFS.log --labels data/anomaly_label.csv
 
-# With Ollama
+# With a local Ollama model
 python main.py --log data/HDFS.log --llm-provider ollama --llm-model qwen2.5:7b-instruct
 
-# LogHub auto-download
+# Auto-download the LogHub HDFS dataset
 python main.py --dataset HDFS_v1 --download --llm-model qwen2.5:7b-instruct
 
-# Evaluation only
+# Run evals only
 python main.py --eval-only --n-eval-queries 200
 
 # Single query
 python main.py --demo --query "Why is blk_-1233456789 failing to replicate?"
 
-# Live monitoring — tail a growing log file
+# Tail a growing log file interactively
 python main.py --live data/HDFS.log --live-mode interactive --llm-model qwen2.5:7b-instruct
 
-# Live monitoring — replay existing file (demo without a cluster)
+# Replay an existing file (useful for demos without a live cluster)
 python main.py --live data/HDFS.log --live-replay --live-replay-speed 200 \
                --live-mode auto --live-query "Are there replication errors?"
 
+# Pipe from journalctl
 journalctl -f | python main.py --live - --live-format syslog --live-mode alert-only
 ```
 
@@ -117,74 +103,50 @@ python -m pytest tests/ -v
 
 ---
 
-## Confidence Module — Weight Configuration
+## Confidence weights
 
-| Weight | Default | Increase when... |
+| Weight | Default | When to increase |
 |---|---|---|
-| `weight_grounding` | 0.40 | Retrieval quality is uncertain; hallucination risk is high |
-| `weight_consistency` | 0.35 | Queries are complex/ambiguous; model instability is a concern |
-| `weight_citation` | 0.25 | Auditability is critical; you need traceable evidence chains |
+| `weight_grounding` | 0.40 | Retrieval quality is uncertain or hallucination risk is high |
+| `weight_consistency` | 0.35 | Queries are complex or ambiguous |
+| `weight_citation` | 0.25 | Auditability matters and you need traceable evidence chains |
 
-Weights must sum to 1.0. Edit `config.py`:
+Weights must sum to 1.0. Configure in `config.py`:
 
 ```python
 ConfidenceConfig(
     weight_grounding=0.50,
     weight_consistency=0.30,
     weight_citation=0.20,
-    threshold_suggest=0.80,  
+    threshold_suggest=0.80,
     threshold_review=0.45,
 )
 ```
 
 ---
 
-## LangGraph State Machine — Explicit Node Map
+## Evaluation
 
-```
-Entry: retrieve
-  ↓
-reason
-  ↓
-confidence_estimation
-  ↓
-policy_decision
-  ├─ (score ≥ 0.75) → output_suggest → END
-  ├─ (0.40 ≤ score < 0.75) → output_review → END
-  └─ (score < 0.40) → output_abstain → END
-```
+| Metric | What it measures |
+|---|---|
+| Precision@k | Fraction of top-k retrieved results that are relevant |
+| Recall@k | Fraction of all relevant items that appear in the top-k |
+| MRR | Mean Reciprocal Rank of the first relevant result |
+| AUROC | How well confidence scores separate correct from incorrect answers |
+| Brier Score | Mean squared error of confidence as a probability |
+| ECE | Expected Calibration Error — how far the reliability curve is from the diagonal |
 
-No loops. No conditional retrieval retries. No tool selection by LLM.
+A well-calibrated system should have AUROC > 0.75 and ECE < 0.10.
 
 ---
 
 ## Dataset
 
-Uses [LogHub HDFS dataset](https://github.com/logpai/loghub).
+Uses the [LogHub HDFS dataset](https://github.com/logpai/loghub). Place these files in `data/`:
 
-Files expected:
-- `data/HDFS.log` — raw log file (~11M lines)
-- `data/anomaly_label.csv` — block-level anomaly labels
+- `HDFS.log` — raw log file (~11M lines)
+- `anomaly_label.csv` — block-level anomaly labels
 
-If not present, SafeOps generates synthetic HDFS-format logs for testing.
-
----
-
-## Evaluation Metrics
-
-| Metric | Description |
-|---|---|
-| Precision@k | Fraction of top-k retrieved that are relevant |
-| Recall@k | Fraction of relevant items in top-k |
-| MRR | Mean Reciprocal Rank of first relevant result |
-| AUROC | Discrimination between confident-correct and confident-wrong |
-| Brier Score | Mean squared error of confidence as probability |
-| ECE | Expected Calibration Error — reliability diagram deviation |
-
-A well-calibrated system has AUROC > 0.75 and ECE < 0.10. The calibration curve should lie close to the diagonal.
+If neither is present, TraceOps generates synthetic HDFS-format logs for local testing.
 
 ---
-
-## License
-
-MIT

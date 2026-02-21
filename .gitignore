@@ -1,2 +1,10 @@
 .venv
 *__pycache__
+
+data/*.zip
+data/*.tar.gz
+data/*.log
+data/*.npz
+data/anomaly_label.csv
+data/Event_*.csv
+outputs/
