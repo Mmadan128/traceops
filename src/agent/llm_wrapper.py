@@ -8,7 +8,10 @@ from typing import Tuple, Optional
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.language_models import BaseChatModel
-
+from langchain_openai import ChatOpenAI
+from langchain_anthropic import ChatAnthropic
+from langchain_huggingface import ChatHuggingFace, HuggingFacePipeline
+from transformers import AutoTokenizer, pipeline as hf_pipeline
 logger = logging.getLogger(__name__)
 
 
@@ -64,8 +67,7 @@ If the evidence is insufficient, say so and do not guess.
 # ---------------------------------------------------------------------------
 
 def _build_ollama(model: str, temperature: float, **kwargs) -> BaseChatModel:
-    # Use the OpenAI-compatible endpoint to avoid langchain_ollama version quirks.
-    from langchain_openai import ChatOpenAI
+
     base_url = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434")
     base_url = base_url.rstrip("/") + "/v1"
     return ChatOpenAI(
@@ -91,8 +93,7 @@ def _build_google(model: str, temperature: float, **kwargs) -> BaseChatModel:
 
 
 def _build_huggingface(model: str, temperature: float, **kwargs) -> BaseChatModel:
-    from langchain_huggingface import ChatHuggingFace, HuggingFacePipeline
-    from transformers import AutoTokenizer, pipeline as hf_pipeline
+
 
     logger.info(f"Loading HuggingFace model: {model} (this may take a while)")
     tokenizer = AutoTokenizer.from_pretrained(model)
@@ -122,7 +123,6 @@ def _build_openai(model: str, temperature: float, **kwargs) -> BaseChatModel:
 
 
 def _build_anthropic(model: str, temperature: float, **kwargs) -> BaseChatModel:
-    from langchain_anthropic import ChatAnthropic
     api_key = os.environ.get("ANTHROPIC_API_KEY") or kwargs.pop("api_key", None)
     if not api_key:
         raise EnvironmentError("ANTHROPIC_API_KEY not set.")
