@@ -209,7 +209,7 @@ class LogStreamWatcher:
             target = self._read_stdin
         else:
             target = self._tail_file
-        self._thread = threading.Thread(target=target, daemon=True, name="safeops-stream")
+        self._thread = threading.Thread(target=target, daemon=True, name="traceops-stream")
         self._thread.start()
         logger.info(f"[LiveStream] started — source={self.path!r}, format={self.format!r}")
 

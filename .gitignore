@@ -8,3 +8,5 @@ data/*.npz
 data/anomaly_label.csv
 data/Event_*.csv
 outputs/
+
+data/preprocessed/

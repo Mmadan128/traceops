@@ -173,10 +173,10 @@ PROVIDER_DEFAULT_MODELS = {
 
 
 # ---------------------------------------------------------------------------
-# SafeOpsLLM — unified interface
+# TraceOpsLLM — unified interface
 # ---------------------------------------------------------------------------
 
-class SafeOpsLLM:
+class TraceOpsLLM:
     """
     Unified LLM interface. Exposes reason(), reason_for_consistency(),
     and self_consistency_pair() across all supported providers.

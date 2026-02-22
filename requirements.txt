@@ -1,6 +1,9 @@
 langchain>=0.2.0
 langchain-community>=0.2.0
 langgraph>=0.1.0
+
+# ── Model Context Protocol (MCP) server ──────────────────────────────────────
+mcp>=1.0.0
 faiss-cpu>=1.7.4
 rank-bm25>=0.2.2
 sentence-transformers>=2.7.0
@@ -60,4 +63,9 @@ langchain-ollama>=0.1.0
 #   export BERRY_MCP_SOCKET=/tmp/berry.sock
 #   berry mcp &     # start MCP server
 #
-# SafeOps detects whichever is available and falls back to citation density if neither.
+# TraceOps detects whichever is available and falls back to citation density if neither.
+
+# ── Dev / test ────────────────────────────────────────────────────────────────
+pytest>=8.2.0
+pytest-cov>=5.0.0
+flake8>=7.0.0

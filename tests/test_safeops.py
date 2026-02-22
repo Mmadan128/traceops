@@ -1,4 +1,4 @@
-# tests/test_safeops.py
+# tests/test_traceops.py
 # Run: python -m pytest tests/ -v
 
 import sys
@@ -230,8 +230,8 @@ class TestEvaluation:
         assert mrr == pytest.approx((0.5 + 1 / 3) / 2)
 
     def test_calibration_metrics(self):
-        from src.evaluation.evaluator import SafeOpsEvaluator
-        evaluator = SafeOpsEvaluator()
+        from src.evaluation.evaluator import TraceOpsEvaluator
+        evaluator = TraceOpsEvaluator()
         scores = [0.9, 0.8, 0.6, 0.3, 0.2, 0.7, 0.5, 0.85, 0.1, 0.95]
         labels = [1, 1, 1, 0, 0, 1, 0, 1, 0, 1]
         cal = evaluator.eval_calibration(scores, labels)
@@ -517,9 +517,9 @@ class TestAgentIntegration:
         from src.ingestion.ingestor import load_or_generate
         from src.retrieval.hybrid_retriever import build_retriever
         from src.graph.knowledge_graph import LogKnowledgeGraph
-        from src.agent.llm_wrapper import SafeOpsLLM
+        from src.agent.llm_wrapper import TraceOpsLLM
         from src.confidence.scorer import ConfidenceScorer
-        from src.agent.graph_agent import build_safeops_graph, SafeOpsAgent
+        from src.agent.graph_agent import build_traceops_graph, TraceOpsAgent
 
         # Ingest synthetic data
         docs = load_or_generate("/nonexistent", chunk_size=10, overlap=2)
@@ -533,14 +533,14 @@ class TestAgentIntegration:
         kg.build(docs)
 
         # Mock LLM
-        llm = SafeOpsLLM(provider="mock")
+        llm = TraceOpsLLM(provider="mock")
 
         # Scorer
         scorer = ConfidenceScorer()
 
         # Build and run agent
-        graph = build_safeops_graph(retriever, kg, llm, scorer)
-        agent = SafeOpsAgent(graph)
+        graph = build_traceops_graph(retriever, kg, llm, scorer)
+        agent = TraceOpsAgent(graph)
 
         state = agent.run("Why are DataNode writes failing?")
 
@@ -553,3 +553,156 @@ class TestAgentIntegration:
         assert state["policy_output"] is not None
         assert state["final_answer"] != ""
         assert state["policy_output"].action in {"suggest", "review", "abstain"}
+
+# =============================================================================
+# MCP Server
+# =============================================================================
+
+class TestMCPPipeline:
+    """
+    Tests for the TraceOpsPipeline wrapper used by the MCP server.
+    Uses synthetic data so no real models or network calls are required.
+    """
+
+    @pytest.fixture(scope="class")
+    def pipeline(self):
+        """Initialised pipeline backed by synthetic data + mock LLM."""
+        from src.mcp_server.pipeline import TraceOpsPipeline
+
+        p = TraceOpsPipeline()
+        # Bypass full init — inject components directly for speed.
+        from src.ingestion.ingestor import load_or_generate
+        from src.retrieval.hybrid_retriever import build_retriever
+        from src.graph.knowledge_graph import LogKnowledgeGraph
+        from src.agent.llm_wrapper import TraceOpsLLM
+        from src.confidence.scorer import ConfidenceScorer
+        from src.agent.graph_agent import build_traceops_graph, TraceOpsAgent
+
+        docs = load_or_generate("/nonexistent", chunk_size=10, overlap=2)
+        docs = docs[:30]
+        p._documents = docs
+
+        p.retriever = build_retriever(docs, reranker_model=None, enable_compression=False)
+        p.kg = LogKnowledgeGraph()
+        p.kg.build(docs)
+        p.llm = TraceOpsLLM(provider="mock")
+        p.scorer = ConfidenceScorer()
+
+        compiled = build_traceops_graph(p.retriever, p.kg, p.llm, p.scorer)
+        p.agent = TraceOpsAgent(compiled)
+        p._ready = True
+        return p
+
+    # ── retrieve_logs ─────────────────────────────────────────────────────────
+
+    def test_retrieve_logs_returns_valid_json(self, pipeline):
+        import json
+        raw = pipeline.retrieve_logs("IOException DataNode", top_k=3)
+        data = json.loads(raw)
+        assert "query" in data
+        assert "results" in data
+        assert len(data["results"]) <= 3
+        for r in data["results"]:
+            assert "rank" in r
+            assert "score" in r
+            assert "text" in r
+
+    def test_retrieve_logs_top_k_respected(self, pipeline):
+        import json
+        raw = pipeline.retrieve_logs("block replication", top_k=1)
+        data = json.loads(raw)
+        assert len(data["results"]) <= 1
+
+    # ── score_confidence ──────────────────────────────────────────────────────
+
+    def test_score_confidence_structure(self, pipeline):
+        import json
+        ctx = ["081109 ERROR DataNode: IOException blk_123", "INFO NameNode: replication"]
+        raw = pipeline.score_confidence(
+            response1="The DataNode failed due to IOException.",
+            response2="IOException caused DataNode failure.",
+            context_docs=ctx,
+        )
+        data = json.loads(raw)
+        assert "score" in data
+        assert "verdict" in data
+        assert data["verdict"] in {"suggest", "review", "abstain"}
+        assert "breakdown" in data
+        bd = data["breakdown"]
+        assert all(k in bd for k in ("grounding", "consistency", "citation"))
+        assert 0.0 <= data["score"] <= 1.0
+
+    def test_score_confidence_empty_context(self, pipeline):
+        import json
+        raw = pipeline.score_confidence("a", "b", [])
+        data = json.loads(raw)
+        assert data["score"] == 0.0
+        assert data["verdict"] == "abstain"
+
+    # ── knowledge_graph_context ───────────────────────────────────────────────
+
+    def test_kg_context_returns_json(self, pipeline):
+        import json
+        raw = pipeline.knowledge_graph_context("DataNode IOException")
+        data = json.loads(raw)
+        assert "query" in data
+        assert "kg_summary" in data
+        assert "context" in data
+
+    # ── list_anomalies ────────────────────────────────────────────────────────
+
+    def test_list_anomalies_structure(self, pipeline):
+        import json
+        raw = pipeline.list_anomalies(limit=5)
+        data = json.loads(raw)
+        assert "anomalies" in data
+        assert "total_found" in data
+        assert len(data["anomalies"]) <= 5
+
+    # ── run_agent_query ───────────────────────────────────────────────────────
+
+    def test_run_agent_query_full_pipeline(self, pipeline):
+        import json
+        raw = pipeline.run_agent_query("Why is the DataNode failing?")
+        data = json.loads(raw)
+        assert "query" in data
+        assert "final_answer" in data
+        assert "policy" in data
+        assert data["policy"]["action"] in {"suggest", "review", "abstain"}
+        assert 0.0 <= data["policy"]["confidence"] <= 1.0
+
+
+class TestMCPToolSchemas:
+    """Verify tool schemas are valid and match expected structure."""
+
+    def test_tools_are_defined(self):
+        from src.mcp_server.server import TOOLS
+        assert len(TOOLS) == 6  # retrieve_logs, score_confidence, run_agent_query,
+        #                          knowledge_graph_context, list_anomalies, pipeline_status
+
+    def test_all_tools_have_required_fields(self):
+        from src.mcp_server.server import TOOLS
+        for tool in TOOLS:
+            assert tool.name, f"Tool missing name: {tool}"
+            assert tool.description, f"Tool {tool.name!r} missing description"
+            assert tool.inputSchema, f"Tool {tool.name!r} missing inputSchema"
+
+    def test_retrieve_logs_schema(self):
+        from src.mcp_server.server import TOOLS
+        tool = next(t for t in TOOLS if t.name == "retrieve_logs")
+        props = tool.inputSchema["properties"]
+        assert "query" in props
+        assert "top_k" in props
+        assert tool.inputSchema["required"] == ["query"]
+
+    def test_score_confidence_schema(self):
+        from src.mcp_server.server import TOOLS
+        tool = next(t for t in TOOLS if t.name == "score_confidence")
+        props = tool.inputSchema["properties"]
+        assert all(k in props for k in ("response1", "response2", "context_docs"))
+
+    def test_run_agent_query_schema(self):
+        from src.mcp_server.server import TOOLS
+        tool = next(t for t in TOOLS if t.name == "run_agent_query")
+        assert "query" in tool.inputSchema["properties"]
+        assert tool.inputSchema["required"] == ["query"]

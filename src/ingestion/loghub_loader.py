@@ -1,9 +1,9 @@
 # src/ingestion/loghub_loader.py
 """
-LogHub Dataset Loader — SafeOps
+LogHub Dataset Loader — TraceOps
 =================================
 Handles downloading, extracting, and loading any labeled LogHub dataset
-into LangChain Documents for the SafeOps pipeline.
+into LangChain Documents for the TraceOps pipeline.
 
 Supported labeled datasets (those with anomaly_label.csv or equivalent):
   HDFS_v1      — 11.2M lines, 2k anomalous blocks  ← primary dataset

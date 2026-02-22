@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 logger = logging.getLogger(__name__)
 
 SPAN_CITE_RE = re.compile(r"\[S(\d+)\]")
-SAFEOPS_CITE_RE = re.compile(
+TRACEOPS_CITE_RE = re.compile(
     r"\[\s*(?:line|chunk|block|blk|log)\s*[\w_-]*?(\d+)\s*\]", re.IGNORECASE
 )
 
@@ -43,7 +43,7 @@ def rewrite_citations_to_spans(response: str, context_docs: List[str]) -> Tuple[
     def replace(m):
         return f"[S{int(m.group(1)) % n}]"
 
-    rewritten = SAFEOPS_CITE_RE.sub(replace, response)
+    rewritten = TRACEOPS_CITE_RE.sub(replace, response)
     return rewritten, pack
 
 

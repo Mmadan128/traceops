@@ -123,7 +123,7 @@ def expected_calibration_error(calibration_data: List[Dict], n_total: int) -> fl
     )
 
 
-class SafeOpsEvaluator:
+class TraceOpsEvaluator:
     """Unified retrieval and calibration evaluator."""
 
     def __init__(self, k_values: List[int] = None, n_calibration_bins: int = 10):
@@ -195,7 +195,7 @@ class SafeOpsEvaluator:
 
         fig, ax = plt.subplots(figsize=(6, 6))
         ax.plot([0, 1], [0, 1], "k--", label="Perfect calibration")
-        ax.plot(mean_conf, frac_pos, "b-o", label="SafeOps confidence")
+        ax.plot(mean_conf, frac_pos, "b-o", label="TraceOps confidence")
         ax.fill_between(mean_conf, frac_pos, mean_conf, alpha=0.15, color="blue")
         ax.set_xlabel("Mean Predicted Confidence")
         ax.set_ylabel("Fraction of Positive Outcomes")
@@ -240,7 +240,7 @@ class SafeOpsEvaluator:
         ax.set_xticks(x)
         ax.set_xticklabels([f"k={k}" for k in ks])
         ax.set_ylabel("Score")
-        ax.set_title("SafeOps Hybrid Retrieval — Precision/Recall@k & MRR")
+        ax.set_title("TraceOps Hybrid Retrieval — Precision/Recall@k & MRR")
         ax.legend()
         ax.set_ylim([0, 1.05])
         plt.tight_layout()
@@ -264,7 +264,7 @@ def run_synthetic_evaluation(
     np_rng = np.random.default_rng(42)
 
     k_values = k_values or [1, 3, 5, 10]
-    evaluator = SafeOpsEvaluator(k_values=k_values)
+    evaluator = TraceOpsEvaluator(k_values=k_values)
 
     # Retrieval simulation
     all_retrieved = []

@@ -64,7 +64,7 @@ class EvaluationConfig:
 
 
 @dataclass
-class SafeOpsConfig:
+class TraceOpsConfig:
     retrieval: RetrievalConfig = field(default_factory=RetrievalConfig)
     llm: LLMConfig = field(default_factory=LLMConfig)
     confidence: ConfidenceConfig = field(default_factory=ConfidenceConfig)
@@ -74,4 +74,4 @@ class SafeOpsConfig:
 
 
 # Singleton
-CONFIG = SafeOpsConfig()
+CONFIG = TraceOpsConfig()

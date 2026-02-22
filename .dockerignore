@@ -1,0 +1,49 @@
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/*.pyd
+.Python
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Test artefacts
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Editor & OS
+.vscode/
+.idea/
+*.swp
+*.DS_Store
+
+# Git
+.git/
+.gitignore
+
+# CI
+.github/
+
+# Data (mounted as volumes at runtime)
+data/preprocessed/
+data/**/*.npz
+data/**/*.index
+data/**/*.gpickle
+
+# Large model snapshots (downloaded at runtime via HuggingFace cache)
+*.bin
+*.safetensors
+*.gguf
+
+# Outputs
+outputs/
+
+# Docs
+*.md
+docs/

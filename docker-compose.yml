@@ -1,0 +1,101 @@
+version: "3.9"
+
+services:
+
+
+  traceops:
+    build:
+      context: .
+      target: runtime
+    image: traceops:latest
+    container_name: traceops
+    restart: unless-stopped
+    environment:
+      TRACEOPS_LLM_PROVIDER: ${TRACEOPS_LLM_PROVIDER:-ollama}
+      TRACEOPS_LLM_MODEL: ${TRACEOPS_LLM_MODEL:-mistral}
+      TRACEOPS_MAX_LINES: ${TRACEOPS_MAX_LINES:-50000}
+      # LLM provider credentials (pass via .env file)
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      BERRY_MCP_SOCKET: /tmp/berry.sock
+      # Point LangChain Ollama to the ollama service
+      OLLAMA_HOST: http://ollama:11434
+    volumes:
+      - traceops_data:/app/data
+      - traceops_outputs:/app/outputs
+      - hf_cache:/root/.cache/huggingface
+    depends_on:
+      ollama:
+        condition: service_healthy
+    # stdin_open + tty needed for MCP stdio server
+    stdin_open: true
+    tty: true
+    networks:
+      - traceops_net
+    healthcheck:
+      test: ["CMD", "python", "-c", "from src.confidence.scorer import ConfidenceScorer; print('ok')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: traceops_ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+    networks:
+      - traceops_net
+    healthcheck:
+      test: ["CMD", "curl", "-fsSL", "http://localhost:11434/api/tags"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    # GPU support (uncomment if NVIDIA GPU is available)
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  traceops_batch:
+    build:
+      context: .
+      target: runtime
+    image: traceops:latest
+    container_name: traceops_batch
+    entrypoint: ["python", "main.py"]
+    command: ["--demo", "--n-eval-queries", "50"]
+    environment:
+      TRACEOPS_LLM_PROVIDER: ${TRACEOPS_LLM_PROVIDER:-ollama}
+      TRACEOPS_LLM_MODEL: ${TRACEOPS_LLM_MODEL:-mistral}
+      OLLAMA_HOST: http://ollama:11434
+    volumes:
+      - traceops_data:/app/data
+      - traceops_outputs:/app/outputs
+      - hf_cache:/root/.cache/huggingface
+    depends_on:
+      ollama:
+        condition: service_healthy
+    profiles:
+      - batch
+    networks:
+      - traceops_net
+
+volumes:
+  traceops_data:
+  traceops_outputs:
+  hf_cache:
+  ollama_models:
+
+networks:
+  traceops_net:
+    driver: bridge

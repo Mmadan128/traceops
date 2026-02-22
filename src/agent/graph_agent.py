@@ -10,7 +10,7 @@ from langgraph.graph import StateGraph, END
 
 from src.retrieval.hybrid_retriever import HybridRetriever
 from src.graph.knowledge_graph import LogKnowledgeGraph
-from src.agent.llm_wrapper import SafeOpsLLM
+from src.agent.llm_wrapper import TraceOpsLLM
 from src.confidence.scorer import ConfidenceScorer, ConfidenceResult
 from src.policy.branching import apply_policy, PolicyOutput
 
@@ -84,7 +84,7 @@ def make_retrieve_node(retriever: HybridRetriever, kg: LogKnowledgeGraph, top_k:
     return retrieve
 
 
-def make_reason_node(llm: SafeOpsLLM, temp_primary: float = 0.3, temp_secondary: float = 0.7):
+def make_reason_node(llm: TraceOpsLLM, temp_primary: float = 0.3, temp_secondary: float = 0.7):
     def reason(state: AgentState) -> AgentState:
         query = state["query"]
         context = state["context_text"]
@@ -177,10 +177,10 @@ def policy_router(state: AgentState) -> str:
     return result.verdict  # "suggest" | "review" | "abstain"
 
 
-def build_safeops_graph(
+def build_traceops_graph(
     retriever: HybridRetriever,
     kg: LogKnowledgeGraph,
-    llm: SafeOpsLLM,
+    llm: TraceOpsLLM,
     scorer: ConfidenceScorer,
     threshold_suggest: float = 0.75,
     threshold_review: float = 0.40,
@@ -213,7 +213,7 @@ def build_safeops_graph(
     return graph.compile()
 
 
-class SafeOpsAgent:
+class TraceOpsAgent:
 
     def __init__(self, compiled_graph):
         self.graph = compiled_graph
@@ -242,7 +242,7 @@ class SafeOpsAgent:
         po: PolicyOutput = state.get("policy_output")
 
         parts = [
-            f"=== SafeOps Agent Output ===",
+            f"=== TraceOps Agent Output ===",
             f"Query: {query}",
             f"",
             f"--- Retrieved {len(state['retrieved_docs'])} chunks ---",

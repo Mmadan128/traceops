@@ -1,0 +1,31 @@
+{
+  "mcpServers": {
+    "traceops": {
+      "command": "python",
+      "args": ["-m", "src.mcp_server.server"],
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "PYTHONPATH": "${workspaceFolder}",
+        "TRACEOPS_LLM_PROVIDER": "ollama",
+        "TRACEOPS_LLM_MODEL": "mistral",
+        "TRACEOPS_MAX_LINES": "50000"
+      },
+      "description": "TraceOps — hallucination-aware HDFS log analysis agent (BM25 + FAISS + LangGraph)"
+    },
+    "traceops-docker": {
+      "command": "docker",
+      "args": [
+        "run", "--rm", "-i",
+        "--network", "traceops_traceops_net",
+        "-e", "TRACEOPS_LLM_PROVIDER=ollama",
+        "-e", "TRACEOPS_LLM_MODEL=mistral",
+        "-e", "OLLAMA_HOST=http://traceops_ollama:11434",
+        "-v", "traceops_data:/app/data",
+        "-v", "traceops_outputs:/app/outputs",
+        "-v", "hf_cache:/root/.cache/huggingface",
+        "traceops:latest"
+      ],
+      "description": "TraceOps via Docker (requires: docker compose up -d ollama)"
+    }
+  }
+}

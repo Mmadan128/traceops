@@ -12,7 +12,7 @@ from typing import List, Optional
 from src.ingestion.live_stream import LogStreamWatcher, LogLine
 from src.retrieval.hybrid_retriever import HybridRetriever
 from src.graph.knowledge_graph import LogKnowledgeGraph
-from src.agent.graph_agent import SafeOpsAgent
+from src.agent.graph_agent import TraceOpsAgent
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +29,7 @@ class LiveMonitor:
 
     def __init__(
         self,
-        agent: SafeOpsAgent,
+        agent: TraceOpsAgent,
         retriever: HybridRetriever,
         kg: LogKnowledgeGraph,
         watcher: LogStreamWatcher,
@@ -69,12 +69,12 @@ class LiveMonitor:
         if mode == "interactive":
             input_thread = threading.Thread(
                 target=self._stdin_reader, args=(input_q,), daemon=True,
-                name="safeops-input"
+                name="traceops-input"
             )
             input_thread.start()
             self._print(
                 f"\n{_BANNER}\n"
-                f"SafeOps Live Monitor — {mode.upper()} MODE\n"
+                f"TraceOps Live Monitor — {mode.upper()} MODE\n"
                 f"Source: {self.watcher.path!r}\n"
                 f"Poll interval: {poll_interval}s\n"
                 f"Type a query and press Enter at any time.\n"
@@ -84,7 +84,7 @@ class LiveMonitor:
         else:
             self._print(
                 f"\n{_BANNER}\n"
-                f"SafeOps Live Monitor — {mode.upper()} MODE\n"
+                f"TraceOps Live Monitor — {mode.upper()} MODE\n"
                 f"Source: {self.watcher.path!r}\n"
                 f"Auto-queries: {len(self.auto_queries)}\n"
                 f"Poll interval: {poll_interval}s  |  min_new_chunks: {min_new_chunks}\n"

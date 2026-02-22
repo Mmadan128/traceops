@@ -1,5 +1,5 @@
 # main.py
-# Runs the full SafeOps pipeline: ingestion → indexing → graph → agent → evaluation.
+# Runs the full TraceOps pipeline: ingestion → indexing → graph → agent → evaluation.
 
 import argparse
 import logging
@@ -11,11 +11,11 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s — %(message)s",
 )
-logger = logging.getLogger("safeops.main")
+logger = logging.getLogger("traceops.main")
 
 
 def parse_args():
-    p = argparse.ArgumentParser(description="SafeOps — Hallucination-Aware Ops Agent")
+    p = argparse.ArgumentParser(description="TraceOps — Hallucination-Aware Ops Agent")
     # Dataset selection
     p.add_argument("--dataset", default="HDFS_v1",
                    help="LogHub dataset name(s), comma-separated. e.g. HDFS_v1 or HDFS_v1,Hadoop")
@@ -180,9 +180,9 @@ def run_pipeline(args):
 
     # --- LLM ---
     logger.info(f"=== Stage 4: Loading LLM ({args.llm_provider}) ===")
-    from src.agent.llm_wrapper import SafeOpsLLM, PROVIDER_DEFAULT_MODELS
-    model = args.llm_model or None   # None lets SafeOpsLLM apply provider defaults
-    llm = SafeOpsLLM(
+    from src.agent.llm_wrapper import TraceOpsLLM, PROVIDER_DEFAULT_MODELS
+    model = args.llm_model or None   # None lets TraceOpsLLM apply provider defaults
+    llm = TraceOpsLLM(
         provider=args.llm_provider,
         model=model,
         temperature_reason=0.3,
@@ -215,8 +215,8 @@ def run_pipeline(args):
         logger.info("Using ConfidenceScorer (berry_adapter import failed)")
 
     logger.info("=== Stage 5: Building LangGraph Agent ===")
-    from src.agent.graph_agent import build_safeops_graph, SafeOpsAgent
-    compiled_graph = build_safeops_graph(
+    from src.agent.graph_agent import build_traceops_graph, TraceOpsAgent
+    compiled_graph = build_traceops_graph(
         retriever=retriever,
         kg=kg,
         llm=llm,
@@ -225,7 +225,7 @@ def run_pipeline(args):
         threshold_review=0.40,
         top_k=5,
     )
-    agent = SafeOpsAgent(compiled_graph)
+    agent = TraceOpsAgent(compiled_graph)
 
     if args.live:
         logger.info("=== Stage 6: Starting Live Monitor ===")
