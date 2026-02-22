@@ -86,8 +86,8 @@ def _parse_generic(raw: str, line_no: int) -> LogLine:
 
 
 _PARSERS = {
-    "hdfs":    parse_log_line,
-    "syslog":  _parse_syslog,
+    "hdfs": parse_log_line,
+    "syslog": _parse_syslog,
     "generic": lambda raw, no: _parse_generic(raw, no),
 }
 
@@ -134,11 +134,11 @@ class _RollingBuffer:
 
 
 def _lines_to_document(lines: List[LogLine], chunk_id: int) -> Document:
-    text = "\n".join(l.raw for l in lines)
-    block_ids = list({bid for l in lines for bid in l.block_ids})
-    levels = list({l.level for l in lines})
+    text = "\n".join(ln.raw for ln in lines)
+    block_ids = list({bid for ln in lines for bid in ln.block_ids})
+    levels = list({ln.level for ln in lines})
     # Heuristic anomaly signal: any ERROR/FATAL line flags the chunk
-    label = "Anomaly" if any(l.level in ("ERROR", "FATAL") for l in lines) else "Unknown"
+    label = "Anomaly" if any(ln.level in ("ERROR", "FATAL") for ln in lines) else "Unknown"
     return Document(
         page_content=text,
         metadata={

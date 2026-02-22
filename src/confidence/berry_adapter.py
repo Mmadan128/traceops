@@ -28,7 +28,7 @@ def build_evidence_pack(context_docs: List[str], lines_per_doc: int = 15) -> Lis
     pack = []
     sid = 0
     for doc in context_docs:
-        lines = [l.strip() for l in doc.split("\n") if l.strip()]
+        lines = [ln.strip() for ln in doc.split("\n") if ln.strip()]
         for line in lines[:lines_per_doc]:
             pack.append({"sid": f"S{sid}", "text": line})
             sid += 1
@@ -129,7 +129,6 @@ class StrawberryClient:
 
     def _detect_mcp(self, answer: str, spans: List[Dict]) -> Dict:
         try:
-            import json, socket
             resp = self._mcp_call("detect_hallucination",
                                   {"answer": answer, "spans": spans})
             return self._norm_detect(resp)
@@ -147,7 +146,8 @@ class StrawberryClient:
             return {"ok": True, "flagged": False, "source": "fallback"}
 
     def _mcp_call(self, tool: str, args: Dict) -> Dict:
-        import json, socket
+        import json
+        import socket
         sock_path = os.environ["BERRY_MCP_SOCKET"]
         payload = json.dumps({
             "jsonrpc": "2.0", "id": 1, "method": "tools/call",

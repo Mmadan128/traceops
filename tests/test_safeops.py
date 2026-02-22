@@ -5,8 +5,8 @@ import sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-import pytest
-from langchain_core.documents import Document
+import pytest  # noqa: E402
+from langchain_core.documents import Document  # noqa: E402
 
 
 class TestIngestion:
@@ -313,7 +313,7 @@ class TestLogHubLoader:
                        block_ids=["blk_100"], ips=[], extra={})
             for i in range(20)
         ] + [
-            ParsedLine(raw=f"line {i+20}", line_no=i+20, level="ERROR",
+            ParsedLine(raw=f"line {i + 20}", line_no=i + 20, level="ERROR",
                        component="dfs", content=f"blk_200 error {i}",
                        block_ids=["blk_200"], ips=[], extra={})
             for i in range(10)
@@ -350,14 +350,14 @@ class TestLogHubLoader:
         from langchain_core.documents import Document
         loader = LogHubLoader(data_dir=str(tmp_path))
         docs = [
-            Document(page_content="log", metadata={"label": "Normal",   "n_lines": 10, "dataset": "HDFS_v1"}),
-            Document(page_content="log", metadata={"label": "Anomaly",  "n_lines": 8,  "dataset": "HDFS_v1"}),
-            Document(page_content="log", metadata={"label": "Normal",   "n_lines": 12, "dataset": "Hadoop"}),
+            Document(page_content="log", metadata={"label": "Normal", "n_lines": 10, "dataset": "HDFS_v1"}),
+            Document(page_content="log", metadata={"label": "Anomaly", "n_lines": 8, "dataset": "HDFS_v1"}),
+            Document(page_content="log", metadata={"label": "Normal", "n_lines": 12, "dataset": "Hadoop"}),
         ]
         stats = loader.dataset_stats(docs)
         assert stats["total_chunks"] == 3
         assert stats["label_distribution"]["Anomaly"] == 1
-        assert round(stats["anomaly_rate"], 4) == round(1/3, 4)
+        assert round(stats["anomaly_rate"], 4) == round(1 / 3, 4)
         assert stats["total_lines"] == 30
 
     def test_load_multiple_unique_chunk_ids(self, tmp_path):
@@ -366,7 +366,6 @@ class TestLogHubLoader:
         docs = loader.load_multiple(["HDFS_v1", "Hadoop"], max_lines_each=200)
         chunk_ids = [d.metadata["chunk_id"] for d in docs]
         assert len(chunk_ids) == len(set(chunk_ids)), "Chunk IDs must be globally unique"
-
 
 
 class TestBerryAdapter:
@@ -463,7 +462,7 @@ class TestBerryAdapter:
     def test_berry_flagged_caps_score(self):
         """If Berry flags a hallucination and is available, score must be < threshold_suggest."""
         from src.confidence.berry_adapter import (
-            BerryEnhancedScorer, BerryResult, StrawberryClient
+            BerryEnhancedScorer, BerryResult
         )
         import unittest.mock as mock
 
@@ -509,6 +508,7 @@ class TestBerryAdapter:
         assert "SUGGEST" in explanation
         assert "strawberry" in explanation
         assert "3/4" in explanation
+
 
 class TestAgentIntegration:
 
@@ -557,6 +557,7 @@ class TestAgentIntegration:
 # =============================================================================
 # MCP Server
 # =============================================================================
+
 
 class TestMCPPipeline:
     """

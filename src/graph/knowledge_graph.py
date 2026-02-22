@@ -6,7 +6,7 @@ import logging
 import pickle
 from collections import defaultdict
 from pathlib import Path
-from typing import List, Dict, Set, Tuple, Optional
+from typing import List, Dict, Set, Tuple
 
 import networkx as nx
 from langchain_core.documents import Document

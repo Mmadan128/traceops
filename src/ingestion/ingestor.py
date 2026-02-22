@@ -5,7 +5,6 @@ import re
 import os
 import csv
 import logging
-from pathlib import Path
 from typing import List, Dict, Optional
 from dataclasses import dataclass
 
@@ -100,13 +99,13 @@ def chunk_logs(
     step = chunk_size - overlap
 
     for chunk_idx, start in enumerate(range(0, len(parsed), step)):
-        chunk = parsed[start : start + chunk_size]
+        chunk = parsed[start:start + chunk_size]
         if not chunk:
             break
 
-        text = "\n".join(l.raw for l in chunk)
-        block_ids = list({bid for l in chunk for bid in l.block_ids})
-        levels = list({l.level for l in chunk})
+        text = "\n".join(ln.raw for ln in chunk)
+        block_ids = list({bid for ln in chunk for bid in ln.block_ids})
+        levels = list({ln.level for ln in chunk})
 
         # Determine anomaly label: if any block in chunk is anomalous, mark chunk
         label = "Unknown"
@@ -157,8 +156,8 @@ def generate_synthetic_hdfs_logs(n_blocks: int = 50, lines_per_block: int = 30) 
     for b in range(n_blocks):
         blk = f"blk_{random.randint(-9999999999, -1)}"
         for i in range(lines_per_block):
-            date = f"08110{random.randint(9,9)}"
-            time_str = f"{random.randint(0,23):02d}{random.randint(0,59):02d}{random.randint(0,59):02d}"
+            date = f"08110{random.randint(9, 9)}"
+            time_str = f"{random.randint(0, 23):02d}{random.randint(0, 59):02d}{random.randint(0, 59):02d}"
             pid = random.randint(10000, 99999)
             level = random.choice(levels)
             component = random.choice(components)
@@ -170,7 +169,7 @@ def generate_synthetic_hdfs_logs(n_blocks: int = 50, lines_per_block: int = 30) 
                 pa=random.randint(40000, 60000),
                 pb=random.randint(40000, 60000),
                 f=b,
-                ip=f"10.250.19.{random.randint(1,50)}",
+                ip=f"10.250.19.{random.randint(1, 50)}",
                 ds=random.randint(100000000, 999999999),
             )
             lines.append(f"{date} {time_str} {pid} {level} {component}: {msg}")

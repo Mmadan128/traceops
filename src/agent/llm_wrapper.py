@@ -93,8 +93,6 @@ def _build_google(model: str, temperature: float, **kwargs) -> BaseChatModel:
 
 
 def _build_huggingface(model: str, temperature: float, **kwargs) -> BaseChatModel:
-
-
     logger.info(f"Loading HuggingFace model: {model} (this may take a while)")
     tokenizer = AutoTokenizer.from_pretrained(model)
     pipe = hf_pipeline(
@@ -148,27 +146,27 @@ def _build_lmstudio(model: str, temperature: float, **kwargs) -> BaseChatModel:
 
 
 _BUILDERS = {
-    "ollama":      _build_ollama,
-    "google":      _build_google,
-    "gemini":      _build_google,      # alias
+    "ollama": _build_ollama,
+    "google": _build_google,
+    "gemini": _build_google,  # alias
     "huggingface": _build_huggingface,
-    "hf":          _build_huggingface, # alias
-    "openai":      _build_openai,
-    "anthropic":   _build_anthropic,
-    "claude":      _build_anthropic,   # alias
-    "lmstudio":    _build_lmstudio,
+    "hf": _build_huggingface,  # alias
+    "openai": _build_openai,
+    "anthropic": _build_anthropic,
+    "claude": _build_anthropic,  # alias
+    "lmstudio": _build_lmstudio,
 }
 
 PROVIDER_DEFAULT_MODELS = {
-    "ollama":      "mistral",
-    "google":      "gemini-1.5-flash",
-    "gemini":      "gemini-1.5-flash",
+    "ollama": "mistral",
+    "google": "gemini-1.5-flash",
+    "gemini": "gemini-1.5-flash",
     "huggingface": "mistralai/Mistral-7B-Instruct-v0.2",
-    "hf":          "mistralai/Mistral-7B-Instruct-v0.2",
-    "openai":      "gpt-4o-mini",
-    "anthropic":   "claude-3-5-haiku-20241022",
-    "claude":      "claude-3-5-haiku-20241022",
-    "lmstudio":    "local-model",
+    "hf": "mistralai/Mistral-7B-Instruct-v0.2",
+    "openai": "gpt-4o-mini",
+    "anthropic": "claude-3-5-haiku-20241022",
+    "claude": "claude-3-5-haiku-20241022",
+    "lmstudio": "local-model",
 }
 
 

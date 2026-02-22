@@ -29,13 +29,12 @@ Usage:
 import os
 import re
 import csv
-import json
 import zipfile
 import tarfile
 import logging
 import urllib.request
 from pathlib import Path
-from typing import List, Dict, Optional, Tuple
+from typing import List, Dict, Optional
 from dataclasses import dataclass, field
 
 from langchain_core.documents import Document
@@ -49,6 +48,7 @@ logger = logging.getLogger(__name__)
 # ─────────────────────────────────────────────────────────────────────────────
 
 ZENODO_BASE = "https://zenodo.org/records/8196385/files"
+
 
 @dataclass
 class DatasetSpec:
@@ -76,7 +76,7 @@ DATASETS: Dict[str, DatasetSpec] = {
         format="zip",
         lines="11,175,629",
         size_mb=1500,
-        log_format=r"(?P<Date>\d+)\s+(?P<Time>\d+)\s+(?P<Pid>\d+)\s+(?P<Level>\w+)\s+(?P<Component>[\w.$]+):\s+(?P<Content>.+)",
+        log_format=r"(?P<Date>\d+)\s+(?P<Time>\d+)\s+(?P<Pid>\d+)\s+(?P<Level>\w+)\s+(?P<Component>[\w.$]+):\s+(?P<Content>.+)",  # noqa: E501
         labeled=True,
     ),
     "Hadoop": DatasetSpec(
@@ -87,7 +87,7 @@ DATASETS: Dict[str, DatasetSpec] = {
         format="zip",
         lines="394,308",
         size_mb=48,
-        log_format=r"(?P<Date>\d{4}-\d{2}-\d{2})\s+(?P<Time>\d{2}:\d{2}:\d{2},\d+)\s+(?P<Level>\w+)\s+\[(?P<Component>[^\]]+)\]\s+(?P<Content>.+)",
+        log_format=r"(?P<Date>\d{4}-\d{2}-\d{2})\s+(?P<Time>\d{2}:\d{2}:\d{2},\d+)\s+(?P<Level>\w+)\s+\[(?P<Component>[^\]]+)\]\s+(?P<Content>.+)",  # noqa: E501
         labeled=True,
     ),
     "BGL": DatasetSpec(
@@ -98,7 +98,7 @@ DATASETS: Dict[str, DatasetSpec] = {
         format="zip",
         lines="4,747,963",
         size_mb=708,
-        log_format=r"(?P<Label>\S+)\s+(?P<Timestamp>\d+)\s+(?P<Date>\S+)\s+(?P<Node>\S+)\s+(?P<Time>\S+)\s+(?P<NodeRepeat>\S+)\s+(?P<Type>\S+)\s+(?P<Component>\S+)\s+(?P<Level>\S+)\s+(?P<Content>.+)",
+        log_format=r"(?P<Label>\S+)\s+(?P<Timestamp>\d+)\s+(?P<Date>\S+)\s+(?P<Node>\S+)\s+(?P<Time>\S+)\s+(?P<NodeRepeat>\S+)\s+(?P<Type>\S+)\s+(?P<Component>\S+)\s+(?P<Level>\S+)\s+(?P<Content>.+)",  # noqa: E501
         labeled=True,
     ),
     "HPC": DatasetSpec(
@@ -109,7 +109,7 @@ DATASETS: Dict[str, DatasetSpec] = {
         format="zip",
         lines="433,489",
         size_mb=32,
-        log_format=r"(?P<LogId>\d+)\s+(?P<Node>\S+)\s+(?P<Component>\S+)\s+(?P<State>\S+)\s+(?P<Time>\S+)\s+(?P<Flag>\S+)\s+(?P<Content>.+)",
+        log_format=r"(?P<LogId>\d+)\s+(?P<Node>\S+)\s+(?P<Component>\S+)\s+(?P<State>\S+)\s+(?P<Time>\S+)\s+(?P<Flag>\S+)\s+(?P<Content>.+)",  # noqa: E501
         labeled=True,
     ),
     "OpenStack": DatasetSpec(
@@ -120,7 +120,7 @@ DATASETS: Dict[str, DatasetSpec] = {
         format="tar.gz",
         lines="207,820",
         size_mb=64,
-        log_format=r"(?P<Logrecord>\S+)\s+(?P<Date>\d{4}-\d{2}-\d{2})\s+(?P<Time>\d{2}:\d{2}:\d{2}\.\d+)\s+(?P<Pid>\d+)\s+(?P<Level>\w+)\s+(?P<Component>\S+)\s+\[(?P<ADDR>[^\]]*)\]\s+(?P<Content>.+)",
+        log_format=r"(?P<Logrecord>\S+)\s+(?P<Date>\d{4}-\d{2}-\d{2})\s+(?P<Time>\d{2}:\d{2}:\d{2}\.\d+)\s+(?P<Pid>\d+)\s+(?P<Level>\w+)\s+(?P<Component>\S+)\s+\[(?P<ADDR>[^\]]*)\]\s+(?P<Content>.+)",  # noqa: E501
         labeled=True,
     ),
     "Spark": DatasetSpec(
@@ -131,7 +131,7 @@ DATASETS: Dict[str, DatasetSpec] = {
         format="tar.gz",
         lines="33,236,604",
         size_mb=2770,
-        log_format=r"(?P<Date>\d{2}\/\d{2}\/\d{2})\s+(?P<Time>\d{2}:\d{2}:\d{2})\s+(?P<Level>\w+)\s+(?P<Component>\S+):\s+(?P<Content>.+)",
+        log_format=r"(?P<Date>\d{2}\/\d{2}\/\d{2})\s+(?P<Time>\d{2}:\d{2}:\d{2})\s+(?P<Level>\w+)\s+(?P<Component>\S+):\s+(?P<Content>.+)",  # noqa: E501
         labeled=False,
     ),
 }
@@ -143,6 +143,7 @@ DATASETS: Dict[str, DatasetSpec] = {
 
 BLOCK_RE = re.compile(r"blk_-?\d+")
 IP_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
+
 
 @dataclass
 class ParsedLine:
@@ -193,7 +194,7 @@ def load_csv_labels(label_path: str, id_col: str = "BlockId", label_col: str = "
         reader = csv.DictReader(f)
         # Handle flexible column names
         fieldnames = reader.fieldnames or []
-        id_col = next((c for c in fieldnames if "block" in c.lower() or "id" in c.lower()), fieldnames[0] if fieldnames else id_col)
+        id_col = next((c for c in fieldnames if "block" in c.lower() or "id" in c.lower()), fieldnames[0] if fieldnames else id_col)  # noqa: E501
         label_col = next((c for c in fieldnames if "label" in c.lower()), fieldnames[-1] if fieldnames else label_col)
         for row in reader:
             labels[row[id_col]] = row[label_col]
@@ -283,7 +284,7 @@ def chunk_by_session(
         # Large sessions → split into sub-chunks
         for start in range(0, len(session_lines), max_chunk):
             chunk = session_lines[start:start + max_chunk]
-            text = "\n".join(l.raw for l in chunk)
+            text = "\n".join(ln.raw for ln in chunk)
             label = labels.get(bid, "Unknown")
             docs.append(Document(
                 page_content=text,
@@ -292,7 +293,7 @@ def chunk_by_session(
                     "session_id": bid,
                     "block_ids": [bid],
                     "label": label,
-                    "levels": list({l.level for l in chunk}),
+                    "levels": list({ln.level for ln in chunk}),
                     "n_lines": len(chunk),
                     "start_line": chunk[0].line_no,
                     "end_line": chunk[-1].line_no,
@@ -319,11 +320,11 @@ def chunk_sliding_window(
         chunk = lines[start:start + chunk_size]
         if not chunk:
             break
-        text = "\n".join(l.raw for l in chunk)
-        block_ids = list({bid for l in chunk for bid in l.block_ids})
+        text = "\n".join(ln.raw for ln in chunk)
+        block_ids = list({bid for ln in chunk for bid in ln.block_ids})
 
         if label_type == "line":
-            chunk_labels = {labels.get(l.line_no, "Normal") for l in chunk}
+            chunk_labels = {labels.get(ln.line_no, "Normal") for ln in chunk}
         else:
             chunk_labels = {labels.get(bid, "Normal") for bid in block_ids}
 
@@ -335,7 +336,7 @@ def chunk_sliding_window(
                 "chunk_id": chunk_id,
                 "block_ids": block_ids,
                 "label": label,
-                "levels": list({l.level for l in chunk}),
+                "levels": list({ln.level for ln in chunk}),
                 "n_lines": len(chunk),
                 "start_line": chunk[0].line_no,
                 "end_line": chunk[-1].line_no,
@@ -497,11 +498,9 @@ class LogHubLoader:
             docs = chunk_by_session(lines, labels)
             if not docs:
                 # Fallback: no block IDs found, use sliding window
-                docs = chunk_sliding_window(lines, labels, chunk_size, overlap, "block")
-        elif dataset_name == "BGL":
-            docs = chunk_sliding_window(lines, labels, chunk_size, overlap, "line")
+                docs = chunk_sliding_window(lines, labels, chunk_size, overlap, label_type)
         else:
-            docs = chunk_sliding_window(lines, labels, chunk_size, overlap, "block")
+            docs = chunk_sliding_window(lines, labels, chunk_size, overlap, label_type)
 
         # Attach dataset provenance to all docs
         for doc in docs:

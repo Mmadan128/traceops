@@ -3,13 +3,12 @@
 
 import logging
 import numpy as np
-import matplotlib.pyplot as plt
 import matplotlib
-matplotlib.use("Agg")   # headless
-
-from typing import List, Dict, Tuple, Optional
-from dataclasses import dataclass, field
-from sklearn.metrics import roc_auc_score, brier_score_loss
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+from typing import List, Dict, Tuple, Optional  # noqa: E402
+from dataclasses import dataclass  # noqa: E402
+from sklearn.metrics import roc_auc_score, brier_score_loss  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -223,7 +222,6 @@ class TraceOpsEvaluator:
         save_path: Optional[str] = None,
     ) -> None:
         """Bar chart of P@k and R@k."""
-        import seaborn as sns
         ks = retrieval_metrics.k_values
         p_vals = [retrieval_metrics.precision_at_k[k] for k in ks]
         r_vals = [retrieval_metrics.recall_at_k[k] for k in ks]

@@ -4,7 +4,6 @@
 import argparse
 import logging
 import os
-import sys
 import time
 
 logging.basicConfig(
@@ -115,7 +114,7 @@ def run_pipeline(args):
         return
 
     logger.info("=== Stage 1: Ingestion ===")
-    from src.ingestion.loghub_loader import LogHubLoader, DATASETS
+    from src.ingestion.loghub_loader import LogHubLoader
 
     loader = LogHubLoader(data_dir=args.data_dir)
 
@@ -153,7 +152,6 @@ def run_pipeline(args):
             label_path=args.labels if args.labels and os.path.exists(args.labels) else None,
             max_lines=args.max_lines or None,
         )
-        stats = {"total_chunks": len(documents), "dataset": "legacy"}
         logger.info(f"Ingested {len(documents)} chunks from legacy path")
     elif not args.demo:
         pass  # already handled above
@@ -180,7 +178,7 @@ def run_pipeline(args):
 
     # --- LLM ---
     logger.info(f"=== Stage 4: Loading LLM ({args.llm_provider}) ===")
-    from src.agent.llm_wrapper import TraceOpsLLM, PROVIDER_DEFAULT_MODELS
+    from src.agent.llm_wrapper import TraceOpsLLM
     model = args.llm_model or None   # None lets TraceOpsLLM apply provider defaults
     llm = TraceOpsLLM(
         provider=args.llm_provider,

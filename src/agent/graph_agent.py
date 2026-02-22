@@ -3,7 +3,6 @@
 
 import logging
 from typing import TypedDict, List, Optional, Any
-from dataclasses import asdict
 
 from langchain_core.documents import Document
 from langgraph.graph import StateGraph, END
@@ -88,8 +87,7 @@ def make_reason_node(llm: TraceOpsLLM, temp_primary: float = 0.3, temp_secondary
     def reason(state: AgentState) -> AgentState:
         query = state["query"]
         context = state["context_text"]
-        kg_context = state["kg_context"]
-        logger.info(f"[REASON] generating primary + secondary responses")
+        logger.info("[REASON] generating primary + secondary responses")
 
         if not context.strip():
             logger.warning("[REASON] no context — responses will be low-confidence")
@@ -239,15 +237,14 @@ class TraceOpsAgent:
         """Run and return a human-readable explanation of all stages."""
         state = self.run(query)
         conf: ConfidenceResult = state.get("confidence_result")
-        po: PolicyOutput = state.get("policy_output")
 
         parts = [
-            f"=== TraceOps Agent Output ===",
+            "=== TraceOps Agent Output ===",
             f"Query: {query}",
-            f"",
+            "",
             f"--- Retrieved {len(state['retrieved_docs'])} chunks ---",
-            f"",
-            f"--- Confidence ---",
+            "",
+            "--- Confidence ---",
         ]
 
         if conf:
@@ -255,7 +252,7 @@ class TraceOpsAgent:
             tmp_scorer = ConfidenceScorer()
             parts.append(tmp_scorer.explain(conf))
 
-        parts.append(f"--- Final Answer ---")
+        parts.append("--- Final Answer ---")
         parts.append(state.get("final_answer", ""))
 
         if state.get("error"):
